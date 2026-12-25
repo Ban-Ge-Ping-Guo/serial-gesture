@@ -23,6 +23,8 @@ const Gesture=(()=>{
       const value=Number(v);
       if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v)||!Number.isFinite(value)||Math.abs(value)>1e30)
         throw Error('数据第 '+(i+1)+' 行，第 '+(j+1)+' 列需要有效数字，绝对值不超过 1e30');
+      if(value===0&&/[1-9]/.test(v.split(/[eE]/,1)[0]))
+        throw Error('数据第 '+(i+1)+' 行，第 '+(j+1)+' 列的非零数值太小，请先换算单位');
       columns[j][i]=value;
     }));
     return {names,columns,rows,skipFirst};
@@ -61,11 +63,18 @@ const Gesture=(()=>{
       let best={j,r:0,score:0,lag:0,constant:true};
       for(let lag=0;lag<=maxLag;lag++){
         const anchor=col[cuts[0].start+lag];
+        // Pearson correlation is scale invariant. Normalize *before* squaring;
+        // an unmarked outlier must not shrink this lag's signal to zero.
+        let scale=0;
+        for(const w of cuts){
+          for(let i=w.start;i<w.end;i++)scale=Math.max(scale,Math.abs(col[i+lag]-anchor));
+        }
+        if(scale===0)continue;
         let yMean=0;
         const offsets=[];
         for(const w of cuts){
           let s=0;
-          for(let i=w.start;i<w.end;i++)s+=col[i+lag]-anchor;
+          for(let i=w.start;i<w.end;i++)s+=(col[i+lag]-anchor)/scale;
           const avg=s/(w.end-w.start);
           offsets.push(avg);yMean+=avg;
         }
@@ -74,7 +83,7 @@ const Gesture=(()=>{
         cuts.forEach((w,i)=>{
           cov+=(offsets[i]-yMean)*(w.v-mean);
           let sum=0;
-          for(let k=w.start;k<w.end;k++)sum+=(col[k+lag]-anchor-yMean)**2;
+          for(let k=w.start;k<w.end;k++)sum+=((col[k+lag]-anchor)/scale-yMean)**2;
           variance+=sum/(w.end-w.start);
         });
         if(variance===0)continue;
@@ -101,6 +110,12 @@ const Gesture=(()=>{
     const names=renamed(data,aliases);
     return csv.stringify([names])+'\r\n'+data.rows.map(r=>r.join(',')).join('\r\n');
   }
-  return {parse,rank,validWindows,renamed,exportCsv,labels};
+  function hasDraft(session,text,options){
+    const {raw,settings}=session;
+    if(['header','skipFirst','separator'].some(k=>settings[k]!==options[k]))return true;
+    // Textarea values normalize CRLF/CR. Preserve the exact imported raw text for JSON.
+    return text!==raw && text!==raw.replace(/\r\n?/g,'\n');
+  }
+  return {parse,rank,validWindows,renamed,exportCsv,labels,hasDraft};
 })();
 if(typeof module!=='undefined')module.exports=Gesture;

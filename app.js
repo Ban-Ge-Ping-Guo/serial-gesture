@@ -3,6 +3,19 @@ let data,session,selected,channels;
 function prefs(){
   return {separator:$('sep').value==='tab'?'\t':$('sep').value,header:$('header').checked,skipFirst:$('skip').checked};
 }
+function updateDraft(){
+  const dirty=Gesture.hasDraft(session,$('raw').value,prefs());
+  $('draft').hidden=!dirty;
+  for(const id of ['save','scores','session'])$(id).disabled=dirty;
+}
+function restoreInputs(){
+  const {raw,settings}=session;
+  $('header').checked=settings.header;
+  $('skip').checked=settings.skipFirst;
+  $('sep').value=settings.separator==='\t'?'tab':settings.separator;
+  $('raw').value=raw;
+  updateDraft();
+}
 function install(input){
   if(input?.format!=='gesture/v1')throw Error('需要 gesture/v1 会话');
   const {raw,settings,lag}=input;
@@ -13,10 +26,7 @@ function install(input){
   if(!Number.isInteger(lag)||lag<0||lag>20)throw Error('滞后范围为 0 至 20');
   data=parsed;
   session={format:'gesture/v1',raw,settings,lag,marks,aliases};
-  $('header').checked=settings.header;
-  $('skip').checked=settings.skipFirst;
-  $('sep').value=settings.separator==='\t'?'tab':settings.separator;
-  $('raw').value=raw;
+  restoreInputs();
   $('lag').value=lag;
   $('info').textContent=data.rows.length+' 行 · '+data.names.length+' 列';
   $('format').textContent=(settings.header?'首行为列名':'无表头')+' · '+(settings.skipFirst?'首列不参与匹配':'全部列参与匹配')+' · '+(settings.separator==='\t'?'Tab':settings.separator===';'?'分号':'逗号')+' 分隔';
@@ -131,6 +141,9 @@ $('confirm').onclick=()=>run(()=>{
   rename(value);
 });
 $('forget').onclick=()=>run(()=>rename(''));
+$('raw').oninput=updateDraft;
+for(const id of ['sep','header','skip'])$(id).onchange=updateDraft;
+$('discard').onclick=()=>run(restoreInputs);
 $('paste').onclick=()=>$('options').hidden=!$('options').hidden;
 $('apply').onclick=()=>run(()=>loadText($('raw').value,prefs()));
 $('open').onclick=()=>$('file').click();

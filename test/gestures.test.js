@@ -48,3 +48,31 @@ test('normalizing formula-like column names cannot create a collision',()=>{
  const d=g.parse("=x,'=x\n1,2\n1,2\n1,2\n1,2\n1,2\n1,2",prefs);
  assert.throws(()=>g.exportCsv(d,['','']));
 });
+
+test('tiny nonzero channels remain correlated at either polarity, even with an unmarked outlier',()=>{
+  const windows=[{from:2,to:4,label:'rest'},{from:5,to:7,label:'positive'}];
+  for(const signal of [1e-162,1e-200,-1e-200,Number.MIN_VALUE]){
+    const raw=['x',1e30,0,0,0,signal,signal,signal].join('\n');
+    const data=g.parse(raw,{...prefs,skipFirst:false});
+    const {ranked,candidates}=g.rank(data,windows,0);
+    assert.equal(ranked[0].constant,false);
+    assert.equal(ranked[0].r,Math.sign(signal));
+    assert.equal(candidates.length,1);
+  }
+});
+test('reject decimal underflow without rejecting genuine zero',()=>{
+  const raw='x\n0\n0\n0\n1\n1\n';
+  assert.throws(()=>g.parse(raw+'1e-1000',{...prefs,skipFirst:false}));
+  assert.equal(g.parse(raw+'-0.00e-1000',{...prefs,skipFirst:false}).columns[0][5],-0);
+});
+test('an edited text or any changed import option is a draft until applied or reverted',()=>{
+  const raw='t,x\r\n0,3\r1,4\r\n';
+  const normalized='t,x\n0,3\n1,4\n';
+  const session={raw,settings:prefs};
+  assert.equal(g.hasDraft(session,normalized,prefs),false);
+  assert.equal(g.hasDraft(session,normalized+'2,5',prefs),true);
+  for(const settings of [{separator:';'}, {header:false}, {skipFirst:false}]){
+    assert.equal(g.hasDraft(session,normalized,{...prefs,...settings}),true);
+  }
+  assert.equal(g.hasDraft(session,raw,prefs),false);
+});

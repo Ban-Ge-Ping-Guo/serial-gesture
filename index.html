@@ -17,6 +17,10 @@
 <section class="box stack">
 <div class="line"><h2>采样数据</h2><small id="info"></small></div>
 <div class="tools"><button id="open">导入 CSV / TSV</button><input type="file" id="file" accept=".csv,.tsv,.txt" hidden><button id="paste">粘贴与格式</button></div>
+<div id="draft" hidden>
+<p class="warn" role="status">粘贴内容或格式尚未载入，图表仍为上次结果。载入新数据会清空当前标注和名称。导出前请载入或撤销修改。</p>
+<button id="discard">撤销文本和格式修改</button>
+</div>
 <div id="options" hidden>
 <div class="line"><select id="sep" aria-label="分隔符"><option value=",">逗号</option><option value=";">分号</option><option value="tab">Tab</option></select><label><input id="header" type="checkbox" checked>含表头</label><label><input id="skip" checked type="checkbox">跳过首列</label></div>
 <textarea id="raw" rows="6" spellcheck="false" aria-label="数据文本"></textarea>
