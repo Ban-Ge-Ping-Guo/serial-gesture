@@ -1,5 +1,7 @@
 # Serial Gesture
 
+After downloading and extracting the repository, open the [new workspace](studio/index.html) in your browser. Add the Y-only control gesture and see which columns remain. The [original interface](index.html) and [architecture diagram](studio/architecture.html) also open locally.
+
 [中文指南](README.zh-CN.md)
 
 ![serial-gesture in the browser](docs/preview.jpg)

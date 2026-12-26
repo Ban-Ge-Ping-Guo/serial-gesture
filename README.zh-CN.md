@@ -1,5 +1,7 @@
 # Serial Gesture · 用动作识别通道
 
+下载并解压完整仓库后，用浏览器在本地打开[新版工作区](studio/index.html)。补入只动 Y 轴的对照动作，观察候选列怎样变化。也可打开[原版界面](index.html)或在本地查看[架构图](studio/architecture.html)。
+
 [English](README.md)
 
 ![serial-gesture in the browser](docs/preview.jpg)
